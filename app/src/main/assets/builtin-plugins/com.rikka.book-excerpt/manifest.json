@@ -1,0 +1,73 @@
+{
+  "id": "com.rikka.book-excerpt",
+  "name": "书摘工作室",
+  "description": "1:1 还原酒馆书摘视觉与排版：8套经典模板、17款配色、艺术字体与本地字体导入、实时预览、高清保存与笔记库",
+  "version": "2.0.4",
+  "author": "时鸢 / 华灯适配重构",
+  "icon": "📖",
+  "entry": "index.js",
+  "tools": [
+    {
+      "name": "save_excerpt",
+      "description": "将一段文本或对话摘录保存进书摘笔记库",
+      "parameters": [
+        {
+          "name": "text",
+          "type": "string",
+          "description": "摘录的正文金句",
+          "required": true
+        },
+        {
+          "name": "thought",
+          "type": "string",
+          "description": "批注或心得想法（可选）",
+          "required": false
+        },
+        {
+          "name": "author",
+          "type": "string",
+          "description": "出处/作者/说话角色名（可选）",
+          "required": false
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "description": "出处书名或章节名（可选）",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "list_saved_excerpts",
+      "description": "列出书摘库中最近保存的书摘笔记",
+      "parameters": [
+        {
+          "name": "limit",
+          "type": "number",
+          "description": "返回条数，默认 10",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "config": [
+    {
+      "name": "defaultWatermark",
+      "type": "string",
+      "label": "默认水印文字",
+      "default": "RikkaHub"
+    }
+  ],
+  "allowedHosts": [
+    "*"
+  ],
+  "detailCard": "renderCard",
+  "miniApps": [
+    {
+      "id": "excerpt-studio",
+      "name": "书摘卡片工坊",
+      "icon": "📖",
+      "entry": "studio.html"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     # 老 fork MiaoWuNYA/rikkahub-plus 已归档，只在新仓库构建
-    if: github.repository == 'MiaoWuNYA/rikkahub-sillytavern-android'
+    if: github.repository == 'scraneg/rikkahub-sillytavern-android'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +48,29 @@ jobs:
           keyPassword=android
           EOF
           fi
+      - name: Generate Qiuye Launcher Icons
+        run: |
+          pip install pillow
+          python3 - << 'PYEOF'
+          from PIL import Image
+          img = Image.open('qiuye_icon.jpg').convert('RGBA')
+          w, h = img.size
+          side = min(w, h)
+          sq = img.crop(((w - side)//2, (h - side)//2, (w + side)//2, (h + side)//2))
+          sizes = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
+          fg_sizes = {'mipmap-mdpi': 108, 'mipmap-hdpi': 162, 'mipmap-xhdpi': 216, 'mipmap-xxhdpi': 324, 'mipmap-xxxhdpi': 432}
+          bg_color = sq.getpixel((5, 5))
+          for d, sz in sizes.items():
+              out_dir = f'app/src/main/res/{d}'
+              sq.resize((sz, sz), Image.LANCZOS).save(f'{out_dir}/ic_launcher.png')
+              fsz = fg_sizes[d]
+              inner = int(fsz * 0.72)
+              fg = Image.new('RGBA', (fsz, fsz), (0, 0, 0, 0))
+              fg.paste(sq.resize((inner, inner), Image.LANCZOS), ((fsz - inner)//2, (fsz - inner)//2))
+              fg.save(f'{out_dir}/ic_launcher_foreground.png')
+              Image.new('RGBA', (fsz, fsz), bg_color).save(f'{out_dir}/ic_launcher_background.png')
+          print('Qiuye icons generated!')
+          PYEOF
       - name: Build
         run: |
           chmod +x gradlew

@@ -47,7 +47,32 @@ class PluginScanner(
     /**
      * 扫描所有插件
      */
+    private fun ensureBuiltinPlugins() {
+        try {
+            val targetRoot = ensurePluginsDir()
+            val pluginId = "com.rikka.book-excerpt"
+            val targetDir = File(targetRoot, pluginId)
+            val marker = File(targetDir, ".builtin_v204")
+            if (!marker.exists()) {
+                targetDir.mkdirs()
+                val assetBase = "builtin-plugins/$pluginId"
+                val files = context.assets.list(assetBase) ?: emptyArray()
+                for (name in files) {
+                    context.assets.open("$assetBase/$name").use { inp ->
+                        FileOutputStream(File(targetDir, name)).use { out ->
+                            inp.copyTo(out)
+                        }
+                    }
+                }
+                marker.writeText("2.0.4")
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("PluginScanner", "ensureBuiltinPlugins failed: ${e.message}")
+        }
+    }
+
     fun scanPlugins(): List<PluginInfo> {
+        ensureBuiltinPlugins()
         val dir = pluginsDir
         android.util.Log.i("PluginScanner", "scanPlugins: dir=${dir.absolutePath}, exists=${dir.exists()}, isDir=${dir.isDirectory}")
         if (!dir.exists() || !dir.isDirectory) {

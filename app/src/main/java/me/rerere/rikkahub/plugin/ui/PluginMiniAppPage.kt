@@ -63,7 +63,8 @@ fun PluginMiniAppPage(
             Text(text = "缺少页面文件: ${miniApp.entry}", modifier = Modifier.padding(padding))
             return@Scaffold
         }
-        val bridge = PluginMiniAppBridge(PluginDataStore(androidx.compose.ui.platform.LocalContext.current, pluginId))
+        val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
+val bridge = PluginMiniAppBridge(appCtx, PluginDataStore(appCtx, pluginId))
         AndroidView(
             modifier = Modifier
                 .fillMaxSize()
@@ -83,7 +84,50 @@ fun PluginMiniAppPage(
 }
 
 /** 暴露给小程序页面的数据桥：与插件 index.js 共用同一份 dataStore */
-class PluginMiniAppBridge(private val store: PluginDataStore) {
+class PluginMiniAppBridge(
+    private val context: android.content.Context,
+    private val store: PluginDataStore,
+) {
+    @JavascriptInterface
+    fun saveImage(dataUrl: String, filename: String): String {
+        return try {
+            val base64Part = dataUrl.substringAfter(",", dataUrl)
+            val bytes = android.util.Base64.decode(base64Part, android.util.Base64.DEFAULT)
+            val safeName = filename.ifBlank { "book_excerpt_${System.currentTimeMillis()}.png" }
+                .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+            val finalName = if (safeName.endsWith(".png", ignoreCase = true)) safeName else "$safeName.png"
+            val savedPath: String
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, finalName)
+                    put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+                    put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/秋夜书摘")
+                    put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val resolver = context.contentResolver
+                val uri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: return org.json.JSONObject().put("ok", false).put("error", "MediaStore insert failed").toString()
+                resolver.openOutputStream(uri)?.use { it.write(bytes) }
+                values.clear()
+                values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                savedPath = "Pictures/秋夜书摘/$finalName"
+            } else {
+                val dir = java.io.File(
+                    android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES),
+                    "秋夜书摘"
+                )
+                dir.mkdirs()
+                val outFile = java.io.File(dir, finalName)
+                outFile.writeBytes(bytes)
+                android.media.MediaScannerConnection.scanFile(context, arrayOf(outFile.absolutePath), arrayOf("image/png"), null)
+                savedPath = outFile.absolutePath
+            }
+            org.json.JSONObject().put("ok", true).put("path", savedPath).toString()
+        } catch (e: Exception) {
+            org.json.JSONObject().put("ok", false).put("error", e.message ?: e.toString()).toString()
+        }
+    }
     @JavascriptInterface
     fun get(key: String): String? = store.getData(key)
 
